@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Profissional Avançada</title>
+    <style>
+        /* Reset e configurações base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: #0a0e17;
+            color: white;
+        }
+
+        /* Canvas para partículas animadas */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Gradiente animado de fundo */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background: linear-gradient(-45deg, 
+                #0a0e17, 
+                #14213d, 
+                #1a1a2e, 
+                #16213e, 
+                #0f3460);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Container principal */
+        .calculator-container {
+            width: 100%;
+            max-width: 380px;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        /* Cartão da calculadora */
+        .calculator-card {
+            background: rgba(15, 25, 40, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                0 0 40px rgba(0, 200, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .calculator-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.08),
+                0 0 60px rgba(0, 200, 255, 0.2);
+        }
+
+        /* Relógio digital */
+        .digital-clock {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .clock-time {
+            font-size: 2.8rem;
+            font-weight: 300;
+            letter-spacing: 3px;
+            color: #00f3ff;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+            margin-bottom: 5px;
+        }
+
+        .clock-date {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 1px;
+        }
+
+        /* Display da calculadora */
+        .calculator-display {
+            width: 100%;
+            height: 100px;
+            background: rgba(10, 20, 30, 0.7);
+            border-radius: 16px;
+            margin-bottom: 25px;
+            padding: 20px;
+            text-align: right;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .calculation {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.6);
+            height: 30px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .result {
+            font-size: 2.8rem;
+            font-weight: 300;
+            color: #ffffff;
+            line-height: 1.2;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Grid de botões */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        /* Estilos dos botões */
+        .calc-btn {
+            height: 70px;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.4rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .calc-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            transition: background 0.2s ease;
+            border-radius: 16px;
+        }
+
+        .calc-btn:hover::before {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Cores dos botões */
+        .btn-number {
+            background: rgba(30, 40, 60, 0.7);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-operator {
+            background: linear-gradient(145deg, #ff9500, #ff7b00);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 149, 0, 0.3);
+        }
+
+        .btn-clear {
+            background: linear-gradient(145deg, #ff3b30, #ff2d20);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3);
+        }
+
+        .btn-equals {
+            background: linear-gradient(145deg, #00ffcc, #00e6b8);
+            color: #0a0e17;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 255, 204, 0.3);
+        }
+
+        .btn-other {
+            background: rgba(50, 60, 80, 0.7);
+            color: #ffffff;
+        }
+
+        /* Botão de igual ocupa duas colunas */
+        .span-two {
+            grid-column: span 2;
+        }
+
+        /* Responsividade */
+        @media (max-width: 480px) {
+            .calculator-container {
+                max-width: 340px;
+                padding: 15px;
+            }
+            
+            .calculator-card {
+                padding: 20px;
+            }
+            
+            .clock-time {
+                font-size: 2.2rem;
+            }
+            
+            .calc-btn {
+                height: 65px;
+                font-size: 1.3rem;
+            }
+            
+            .result {
+                font-size: 2.4rem;
+            }
+        }
+
+        /* Efeito de brilho nos botões */
+        .calc-btn::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, 
+                rgba(255,255,255,0) 0%, 
+                rgba(255,255,255,0.1) 50%, 
+                rgba(255,255,255,0) 100%);
+            border-radius: 18px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .calc-btn:hover::after {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Fundo animado com gradiente -->
+    <div class="animated-bg"></div>
+    
+    <!-- Canvas para partículas -->
+    <canvas id="particles-canvas"></canvas>
+    
+    <!-- Container da calculadora -->
+    <div class="calculator-container">
+        <div class="calculator-card">
+            <!-- Relógio digital -->
+            <div class="digital-clock">
+                <div class="clock-time" id="clock-time">00:00:00</div>
+                <div class="clock-date" id="clock-date">Carregando...</div>
+            </div>
+            
+            <!-- Display da calculadora -->
+            <div class="calculator-display">
+                <div class="calculation" id="calculation"></div>
+                <div class="result" id="result">0</div>
+            </div>
+            
+            <!-- Teclado da calculadora -->
+            <div class="buttons-grid">
+                <!-- Primeira linha -->
+                <button class="calc-btn btn-clear" onclick="clearAll()">AC</button>
+                <button class="calc-btn btn-other" onclick="appendToCalculation(' % ')">%</button>
+                <button class="calc-btn btn-other" onclick="appendToCalculation(' / ')">÷</button>
+                <button class="calc-btn btn-operator" onclick="appendToCalculation(' * ')">×</button>
+                
+                <!-- Segunda linha -->
+                <button class="calc-btn btn-number" onclick="appendToCalculation('7')">7</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('8')">8</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('9')">9</button>
+                <button class="calc-btn btn-operator" onclick="appendToCalculation(' - ')">−</button>
+                
+                <!-- Terceira linha -->
+                <button class="calc-btn btn-number" onclick="appendToCalculation('4')">4</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('5')">5</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('6')">6</button>
+                <button class="calc-btn btn-operator" onclick="appendToCalculation(' + ')">+</button>
+                
+                <!-- Quarta linha -->
+                <button class="calc-btn btn-number" onclick="appendToCalculation('1')">1</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('2')">2</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('3')">3</button>
+                
+                <!-- Quinta linha -->
+                <button class="calc-btn btn-number" onclick="appendToCalculation('0')">0</button>
+                <button class="calc-btn btn-number" onclick="appendToCalculation('.')">.</button>
+                <button class="calc-btn btn-equals span-two" onclick="calculateResult()">=</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Elementos da calculadora
+        const resultElement = document.getElementById('result');
+        const calculationElement = document.getElementById('calculation');
+        const clockTimeElement = document.getElementById('clock-time');
+        const clockDateElement = document.getElementById('clock-date');
+        
+        // Estado da calculadora
+        let currentCalculation = '';
+        let currentResult = '0';
+        
+        // Adiciona valor ao cálculo atual
+        function appendToCalculation(value) {
+            // Se o resultado atual for um erro, limpa antes de adicionar
+            if (currentResult === 'Erro') {
+                clearAll();
+            }
+            
+            // Se o display mostrar apenas o resultado, começa novo cálculo
+            if (calculationElement.textContent === '' && currentResult !== '0') {
+                currentCalculation = currentResult + value;
+            } else {
+                currentCalculation += value;
+            }
+            
+            calculationElement.textContent = currentCalculation;
+            
+            // Remove o foco do botão após clicar
+            event.target.blur();
+        }
+        
+        // Calcula o resultado
+        function calculateResult() {
+            try {
+                // Substitui símbolos para avaliação
+                let expression = currentCalculation
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/%/g, '/100');
+                
+                // Avalia a expressão
+                let result = eval(expression);
+                
+                // Formata o resultado
+                if (isNaN(result) || !isFinite(result)) {
+                    throw new Error('Resultado inválido');
+                }
+                
+                // Arredonda para evitar números com muitas casas decimais
+                result = Math.round(result * 100000000) / 100000000;
+                
+                currentResult = result.toString();
+                resultElement.textContent = currentResult;
+                
+                // Remove o foco do botão após clicar
+                event.target.blur();
+            } catch (error) {
+                currentResult = 'Erro';
+                resultElement.textContent = 'Erro';
+                currentCalculation = '';
+                calculationElement.textContent = '';
+            }
+        }
+        
+        // Limpa tudo
+        function clearAll() {
+            currentCalculation = '';
+            currentResult = '0';
+            calculationElement.textContent = '';
+            resultElement.textContent = '0';
+            
+            // Remove o foco do botão após clicar
+            event.target.blur();
+        }
+        
+        // Função para atualizar o relógio
+        function updateClock() {
+            const now = new Date();
+            
+            // Atualiza a hora
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            clockTimeElement.textContent = `${hours}:${minutes}:${seconds}`;
+            
+            // Atualiza a data
+            const daysOfWeek = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+            const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            
+            const dayOfWeek = daysOfWeek[now.getDay()];
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = months[now.getMonth()];
+            const year = now.getFullYear();
+            
+            clockDateElement.textContent = `${dayOfWeek}, ${day} ${month} ${year}`;
+        }
+        
+        // Sistema de partículas para o fundo
+        function initParticles() {
+            const canvas = document.getElementById('particles-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Ajusta o canvas para o tamanho da tela
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Configuração das partículas
+            const particles = [];
+            const particleCount = Math.min(100, Math.floor(window.innerWidth / 10));
+            
+            // Cria partículas
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2 + 0.5,
+                    speedX: (Math.random() - 0.5) * 0.5,
+                    speedY: (Math.random() - 0.5) * 0.5,
+                    opacity: Math.random() * 0.5 + 0.1,
+                    color: Math.random() > 0.5 ? '#00f3ff' : '#ff9500'
+                });
+            }
+            
+            // Animação das partículas
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Atualiza e desenha cada partícula
+                particles.forEach(particle => {
+                    // Move a partícula
+                    particle.x += particle.speedX;
+                    particle.y += particle.speedY;
+                    
+                    // Verifica limites da tela
+                    if (particle.x > canvas.width) particle.x = 0;
+                    if (particle.x < 0) particle.x = canvas.width;
+                    if (particle.y > canvas.height) particle.y = 0;
+                    if (particle.y < 0) particle.y = canvas.height;
+                    
+                    // Desenha a partícula
+                    ctx.beginPath();
+                    ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                    ctx.fillStyle = particle.color;
+                    ctx.globalAlpha = particle.opacity;
+                    ctx.fill();
+                    
+                    // Desenha conexões entre partículas próximas
+                    particles.forEach(otherParticle => {
+                        const dx = particle.x - otherParticle.x;
+                        const dy = particle.y - otherParticle.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 100) {
+                            ctx.beginPath();
+                            ctx.strokeStyle = particle.color;
+                            ctx.globalAlpha = 0.1 * (1 - distance / 100);
+                            ctx.lineWidth = 0.5;
+                            ctx.moveTo(particle.x, particle.y);
+                            ctx.lineTo(otherParticle.x, otherParticle.y);
+                            ctx.stroke();
+                        }
+                    });
+                });
+                
+                // Restaura a opacidade
+                ctx.globalAlpha = 1;
+                
+                // Continua a animação
+                requestAnimationFrame(animateParticles);
+            }
+            
+            // Inicia a animação
+            animateParticles();
+        }
+        
+        // Permite usar o teclado para a calculadora
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            // Números
+            if (key >= '0' && key <= '9') {
+                appendToCalculation(key);
+            }
+            
+            // Operadores
+            else if (key === '+') {
+                appendToCalculation(' + ');
+            }
+            else if (key === '-') {
+                appendToCalculation(' - ');
+            }
+            else if (key === '*') {
+                appendToCalculation(' * ');
+            }
+            else if (key === '/') {
+                event.preventDefault();
+                appendToCalculation(' / ');
+            }
+            
+            // Ponto decimal
+            else if (key === '.') {
+                appendToCalculation('.');
+            }
+            
+            // Enter ou = para calcular
+            else if (key === 'Enter' || key === '=') {
+                calculateResult();
+            }
+            
+            // Backspace para apagar
+            else if (key === 'Backspace') {
+                currentCalculation = currentCalculation.slice(0, -1);
+                calculationElement.textContent = currentCalculation;
+            }
+            
+            // Escape para limpar
+            else if (key === 'Escape') {
+                clearAll();
+            }
+        });
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Atualiza o relógio imediatamente e a cada segundo
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // Inicializa o sistema de partículas
+            initParticles();
+        });
+    </script>
+</body>
+</html>
